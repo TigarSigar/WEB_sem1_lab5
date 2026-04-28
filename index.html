@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TDT Vue | Lab 5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#fefbea;--panel:#fff8e8;--tag:#fff3d3;--border:#f8d6a3;--accent:#ffa312;--accent-deep:#b57d15;--text:#221b15;--muted:#8c7b57;--danger:#d06c50;--shadow:0 10px 24px rgba(179,158,119,.18)}
+        *{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Manrope","Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
+        button,input{font:inherit} button{cursor:pointer}
+        .page{width:min(1180px,calc(100% - 2rem));margin:0 auto;padding:1.4rem 0 3rem}
+        .hero,.stack,.sidebar{display:grid;gap:1rem}
+        .hero__meta,.row,.todo-item,.simple-item,.member-item{display:flex;justify-content:space-between;gap:.8rem}
+        .hero__meta{align-items:center;font-size:.92rem;color:var(--muted)}
+        .hero__main,.panel{border:1px solid var(--border);border-radius:1.75rem;background:var(--panel);box-shadow:var(--shadow)}
+        .hero__main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.85fr);gap:1rem;padding:1.2rem}
+        .hero__identity{display:flex;gap:1rem;align-items:center}
+        .hero__logo-wrap{display:grid;place-items:center;width:4.8rem;height:4.8rem;border-radius:1.25rem;background:#3b120a;flex-shrink:0}
+        .hero__logo{width:3.5rem;height:3.5rem;image-rendering:pixelated}
+        .hero__title{margin:0;font-size:clamp(2.3rem,5vw,3.8rem);line-height:.94;letter-spacing:-.06em}
+        .hero__subtitle,.panel__hint,.toggle-copy,.empty{color:var(--muted);line-height:1.55}
+        .hero__subtitle{margin:.45rem 0 0;max-width:36rem}
+        .hero__stats,.stats-grid,.layout,.todo-list,.simple-list,.member-list,.helper-grid{display:grid;gap:.85rem}
+        .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+        .stat-card,.todo-item,.simple-item,.member-item,.toggle-copy,.helper-item,.hero__clock{padding:.95rem;border:1px solid var(--border);border-radius:1.2rem;background:rgba(255,248,232,.78)}
+        .hero__clock-greeting,.panel__eyebrow{display:inline-flex;color:var(--accent-deep);font-size:.76rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+        .hero__clock-time,.stat-card__value{display:block;margin-top:.3rem;font-size:2rem;font-weight:800;letter-spacing:-.06em}
+        .hero__hello{display:grid;gap:.55rem}
+        .hero__hello-text,.panel__title,.todo-item__title,.helper-item strong{font-weight:800;letter-spacing:-.03em}
+        .hero__hello-text{font-size:1.05rem}
+        .layout{grid-template-columns:minmax(0,1.3fr) minmax(19rem,.85fr)}
+        .panel{padding:1.15rem}
+        .panel__eyebrow{margin-bottom:.45rem}
+        .panel__title{margin:0;font-size:1.2rem}
+        .panel__hint{margin:.45rem 0 1rem}
+        .row{align-items:center;flex-wrap:wrap}
+        .input,.button{border:1px solid var(--border);border-radius:1rem}
+        .input{width:100%;padding:.85rem .95rem;color:var(--text);background:rgba(255,248,232,.92)}
+        .button{padding:.8rem 1.05rem;font-weight:700;color:#fffef8;background:var(--accent);box-shadow:0 8px 18px rgba(255,163,18,.25)}
+        .button--ghost{color:var(--text);background:var(--tag);box-shadow:none}
+        .badge,.chip-button{display:inline-flex;padding:.28rem .65rem;border-radius:999px;background:var(--tag);color:var(--accent-deep);font-size:.8rem;font-weight:700}
+        .todo-list,.simple-list,.member-list{margin:0;padding:0;list-style:none;gap:.75rem}
+        .todo-item,.simple-item,.member-item{align-items:flex-start}
+        .todo-item--completed{opacity:.82}.todo-item__main{display:grid;gap:.45rem;min-width:0;flex:1}
+        .todo-item__title{margin:0;font-size:1.08rem;line-height:1.15;overflow-wrap:anywhere}
+        .todo-item--completed .todo-item__title{text-decoration:line-through;color:var(--muted)}
+        .todo-item__meta,.simple-item__meta,.member-item__meta{display:grid;gap:.3rem;justify-items:end;text-align:right}
+        .todo-item__controls{display:flex;gap:.45rem;flex-wrap:wrap}
+        .chip-button{border:0}.chip-button--danger{color:var(--danger)}
+        .helper-item span,.muted,.stat-card__label{display:block;margin-top:.3rem;color:var(--muted);font-size:.86rem}
+        code{padding:.08rem .32rem;border-radius:.45rem;background:var(--tag)}
+        @media (max-width:960px){.hero__main,.layout{grid-template-columns:1fr}}
+        @media (max-width:760px){.page{width:min(100%,calc(100% - 1rem));padding-top:.8rem}.stats-grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+    <div id="app" class="page">
+        <app-shell></app-shell>
+    </div>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script>
+        const { createApp, ref, reactive, computed, watch, onMounted, onBeforeUnmount } = Vue;
+
+        const WelcomeClock = {
+            props: ["name", "greeting", "formattedTime", "activeCount", "completedCount", "focusCount"],
+            emits: ["update:name"],
+            computed: {
+                nameProxy: {
+                    get() { return this.name; },
+                    set(value) { this.$emit("update:name", value); }
+                }
+            },
+            template: `
+                <header class="hero">
+                    <div class="hero__meta">
+                        <span>Lab 5 • Vue 3 Intro</span>
+                        <span>{{ greeting }}</span>
+                    </div>
+                    <div class="hero__main">
+                        <div class="stack">
+                            <div class="hero__identity">
+                                <div class="hero__logo-wrap"><img class="hero__logo" src="ic_launcher-playstore.png" alt="Логотип TDT"></div>
+                                <div>
+                                    <h1 class="hero__title">TDT Vue</h1>
+                                    <p class="hero__subtitle">Привет, {{ name }}! Это единый ToDo-интерфейс на Vue 3, в который встроены реактивность, события, условный рендеринг, списки, формы, computed и watch.</p>
+                                </div>
+                            </div>
+                            <div class="hero__hello">
+                                <label>
+                                    <span class="panel__eyebrow">Task 1 • v-model + data()</span>
+                                    <input class="input" v-model="nameProxy" type="text" placeholder="Введи имя пользователя">
+                                </label>
+                                <span class="hero__hello-text">Привет, {{ name }}! Сегодня собираем TDT ToDo на Vue.</span>
+                            </div>
+                        </div>
+                        <div class="hero__stats">
+                            <div class="hero__clock">
+                                <span class="hero__clock-greeting">Task 7 • watch + lifecycle</span>
+                                <span class="hero__clock-time">{{ formattedTime }}</span>
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-card"><span class="stat-card__label">Активных задач</span><strong class="stat-card__value">{{ activeCount }}</strong></div>
+                                <div class="stat-card"><span class="stat-card__label">Выполнено</span><strong class="stat-card__value">{{ completedCount }}</strong></div>
+                                <div class="stat-card"><span class="stat-card__label">Фокус-сессии</span><strong class="stat-card__value">{{ focusCount }}</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+            `
+        };
+
+        const TodoWorkspace = {
+            props: ["draft", "filteredTasks", "showHelp"],
+            emits: ["increment-focus", "toggle-help", "add-task", "update:draft", "toggle-task", "remove-task"],
+            template: `
+                <section class="panel">
+                    <span class="panel__eyebrow">Tasks 2, 3, 4, 5</span>
+                    <h2 class="panel__title">Основной список задач</h2>
+                    <p class="panel__hint">Здесь живут счётчик, переключение видимости подсказок, список задач через <code>v-for</code> и форма добавления.</p>
+                    <div class="stack">
+                        <div class="row">
+                            <button class="button" @click="$emit('increment-focus')">Добавить focus-сессию</button>
+                            <button class="button button--ghost" @click="$emit('toggle-help')">{{ showHelp ? 'Скрыть подсказки' : 'Показать подсказки' }}</button>
+                        </div>
+                        <div v-show="showHelp" class="toggle-copy">Форма ниже добавляет новую задачу в общий список. Чекбокс завершает задачу, а кнопка <code>status</code> переключает состояние программно.</div>
+                        <form class="stack" @submit.prevent="$emit('add-task')">
+                            <div class="row">
+                                <input class="input" :value="draft.title" @input="$emit('update:draft', 'title', $event.target.value)" type="text" placeholder="Название задачи">
+                                <input class="input" :value="draft.tag" @input="$emit('update:draft', 'tag', $event.target.value)" type="text" placeholder="Тег">
+                            </div>
+                            <div class="row">
+                                <input class="input" :value="draft.estimate" @input="$emit('update:draft', 'estimate', $event.target.value)" type="number" min="0" placeholder="Часы оценки">
+                                <button class="button" type="submit">Добавить задачу</button>
+                            </div>
+                        </form>
+                        <div class="empty" v-if="filteredTasks.length === 0">Список пуст или ничего не найдено по текущему запросу.</div>
+                        <ol class="todo-list" v-else>
+                            <li class="todo-item" :class="{ 'todo-item--completed': task.completed }" v-for="(task, index) in filteredTasks" :key="task.id">
+                                <div class="todo-item__main">
+                                    <div class="row" style="align-items:flex-start;">
+                                        <input :checked="task.completed" @change="$emit('toggle-task', task.id)" type="checkbox">
+                                        <div class="stack" style="gap:.35rem;">
+                                            <h3 class="todo-item__title">{{ task.title }}</h3>
+                                            <div class="row">
+                                                <span class="badge">#{{ index + 1 }}</span>
+                                                <span class="badge">{{ task.tag }}</span>
+                                                <span class="badge">{{ task.estimate }}h</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="todo-item__meta">
+                                    <span class="muted">{{ task.completed ? 'done' : 'active' }}</span>
+                                    <div class="todo-item__controls">
+                                        <button class="chip-button" @click="$emit('toggle-task', task.id)">status</button>
+                                        <button class="chip-button chip-button--danger" @click="$emit('remove-task', task.id)">delete</button>
+                                    </div>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </section>
+            `
+        };
+
+        const SidebarPanel = {
+            props: ["memberDraft", "members", "analysisValue", "normalizedValue", "square", "cube", "filteredTasks"],
+            emits: ["add-member", "update:member", "update:analysis"],
+            template: `
+                <aside class="sidebar">
+                    <section class="panel">
+                        <span class="panel__eyebrow">Task 5 • team form</span>
+                        <h2 class="panel__title">Команда спринта</h2>
+                        <p class="panel__hint">Мини-форма с именем и возрастом встроена в боковую панель ToDo.</p>
+                        <form class="stack" @submit.prevent="$emit('add-member')">
+                            <input class="input" :value="memberDraft.name" @input="$emit('update:member', 'name', $event.target.value)" type="text" placeholder="Имя">
+                            <input class="input" :value="memberDraft.age" @input="$emit('update:member', 'age', $event.target.value)" type="number" min="1" placeholder="Возраст">
+                            <button class="button" type="submit">Добавить в команду</button>
+                        </form>
+                        <ul class="member-list" style="margin-top:1rem;">
+                            <li class="member-item" v-for="member in members" :key="member.id">
+                                <div>
+                                    <strong>{{ member.name }}</strong>
+                                    <div class="muted">Возраст: {{ member.age }}</div>
+                                </div>
+                                <span class="badge">member</span>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section class="panel">
+                        <span class="panel__eyebrow">Task 6 • computed</span>
+                        <h2 class="panel__title">Оценка ресурса</h2>
+                        <p class="panel__hint">Ввод числа и вычисляемые квадрат и куб как часть панели аналитики.</p>
+                        <div class="stack">
+                            <input class="input" :value="analysisValue" @input="$emit('update:analysis', $event.target.value)" type="number" placeholder="Введите число">
+                            <div class="helper-grid">
+                                <div class="helper-item"><strong>Число</strong><span>{{ normalizedValue }}</span></div>
+                                <div class="helper-item"><strong>Квадрат</strong><span>{{ square }}</span></div>
+                                <div class="helper-item"><strong>Куб</strong><span>{{ cube }}</span></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <span class="panel__eyebrow">Task 4 • filtered list</span>
+                        <h2 class="panel__title">Срез задач</h2>
+                        <p class="panel__hint">Короткая сводка по текущему списку с индексами и статусами.</p>
+                        <ol class="simple-list">
+                            <li class="simple-item" v-for="(task, index) in filteredTasks.slice(0, 4)" :key="task.id">
+                                <div>
+                                    <strong>{{ task.title }}</strong>
+                                    <div class="muted">#{{ index + 1 }} • {{ task.tag }}</div>
+                                </div>
+                                <span class="badge">{{ task.completed ? 'done' : 'todo' }}</span>
+                            </li>
+                        </ol>
+                    </section>
+                </aside>
+            `
+        };
+
+        const AppShell = {
+            components: { WelcomeClock, TodoWorkspace, SidebarPanel },
+            setup() {
+                const name = ref("Егор");
+                const focusCount = ref(0);
+                const showHelp = ref(true);
+                const searchQuery = ref("");
+                const time = ref(new Date());
+                const analysisValue = ref(4);
+
+                const taskDraft = reactive({ title: "", tag: "", estimate: "" });
+                const memberDraft = reactive({ name: "", age: "" });
+
+                const tasks = ref([
+                    { id: 1, title: "Подготовить экран приветствия", tag: "UI", estimate: 2, completed: false },
+                    { id: 2, title: "Перенести логику списка на Vue", tag: "Core", estimate: 4, completed: false },
+                    { id: 3, title: "Связать поиск с реактивным состоянием", tag: "Search", estimate: 2, completed: true },
+                    { id: 4, title: "Собрать боковую панель аналитики", tag: "Stats", estimate: 3, completed: false }
+                ]);
+
+                const members = ref([
+                    { id: 1, name: "Кира", age: 21 },
+                    { id: 2, name: "Илья", age: 23 }
+                ]);
+
+                const greeting = computed(() => {
+                    const hour = time.value.getHours();
+                    if (hour < 12) return "Доброе утро";
+                    if (hour < 18) return "Добрый день";
+                    return "Добрый вечер";
+                });
+
+                const formattedTime = computed(() => time.value.toLocaleTimeString("ru-RU"));
+                const filteredTasks = computed(() => {
+                    const query = searchQuery.value.trim().toLowerCase();
+                    if (!query) return tasks.value;
+                    return tasks.value.filter((task) => task.title.toLowerCase().includes(query) || task.tag.toLowerCase().includes(query));
+                });
+                const activeCount = computed(() => tasks.value.filter((task) => !task.completed).length);
+                const completedCount = computed(() => tasks.value.filter((task) => task.completed).length);
+                const normalizedValue = computed(() => Number(analysisValue.value) || 0);
+                const square = computed(() => normalizedValue.value ** 2);
+                const cube = computed(() => normalizedValue.value ** 3);
+
+                const addTask = () => {
+                    if (!taskDraft.title.trim()) return;
+                    tasks.value.unshift({
+                        id: Date.now(),
+                        title: taskDraft.title.trim(),
+                        tag: taskDraft.tag.trim() || "General",
+                        estimate: Number(taskDraft.estimate) || 0,
+                        completed: false
+                    });
+                    taskDraft.title = "";
+                    taskDraft.tag = "";
+                    taskDraft.estimate = "";
+                };
+
+                const toggleTask = (taskId) => {
+                    tasks.value = tasks.value.map((task) => task.id === taskId ? { ...task, completed: !task.completed } : task);
+                };
+
+                const removeTask = (taskId) => {
+                    tasks.value = tasks.value.filter((task) => task.id !== taskId);
+                };
+
+                const addMember = () => {
+                    if (!memberDraft.name.trim() || !memberDraft.age) return;
+                    members.value.unshift({
+                        id: Date.now(),
+                        name: memberDraft.name.trim(),
+                        age: Number(memberDraft.age)
+                    });
+                    memberDraft.name = "";
+                    memberDraft.age = "";
+                };
+
+                const updateTaskDraft = (field, value) => { taskDraft[field] = value; };
+                const updateMemberDraft = (field, value) => { memberDraft[field] = value; };
+                const incrementFocus = () => { focusCount.value += 1; };
+
+                watch(time, (newValue) => {
+                    console.log("Время обновилось:", newValue.toLocaleTimeString("ru-RU"));
+                });
+
+                let timerId = null;
+                onMounted(() => {
+                    timerId = window.setInterval(() => {
+                        time.value = new Date();
+                    }, 1000);
+                });
+                onBeforeUnmount(() => {
+                    if (timerId) window.clearInterval(timerId);
+                });
+
+                return {
+                    name, focusCount, showHelp, searchQuery, formattedTime, greeting, taskDraft, memberDraft,
+                    members, filteredTasks, activeCount, completedCount, analysisValue, normalizedValue,
+                    square, cube, addTask, toggleTask, removeTask, addMember, updateTaskDraft,
+                    updateMemberDraft, incrementFocus
+                };
+            },
+            template: `
+                <div>
+                    <welcome-clock
+                        :name="name"
+                        @update:name="name = $event"
+                        :greeting="greeting"
+                        :formatted-time="formattedTime"
+                        :active-count="activeCount"
+                        :completed-count="completedCount"
+                        :focus-count="focusCount"
+                    ></welcome-clock>
+
+                    <div class="layout">
+                        <section class="stack">
+                            <div class="panel">
+                                <span class="panel__eyebrow">Task 1 + Task 4</span>
+                                <h2 class="panel__title">Поиск по задачам</h2>
+                                <p class="panel__hint">Поле поиска связано через <code>v-model</code> и мгновенно фильтрует ToDo-список.</p>
+                                <input class="input" v-model="searchQuery" type="search" placeholder="Найти по названию или тегу">
+                            </div>
+
+                            <todo-workspace
+                                :draft="taskDraft"
+                                :filtered-tasks="filteredTasks"
+                                :show-help="showHelp"
+                                @increment-focus="incrementFocus"
+                                @toggle-help="showHelp = !showHelp"
+                                @add-task="addTask"
+                                @update:draft="updateTaskDraft"
+                                @toggle-task="toggleTask"
+                                @remove-task="removeTask"
+                            ></todo-workspace>
+                        </section>
+
+                        <sidebar-panel
+                            :member-draft="memberDraft"
+                            :members="members"
+                            :analysis-value="analysisValue"
+                            :normalized-value="normalizedValue"
+                            :square="square"
+                            :cube="cube"
+                            :filtered-tasks="filteredTasks"
+                            @add-member="addMember"
+                            @update:member="updateMemberDraft"
+                            @update:analysis="analysisValue = $event"
+                        ></sidebar-panel>
+                    </div>
+                </div>
+            `
+        };
+
+        createApp({ components: { AppShell } }).mount("#app");
+    </script>
+</body>
+</html>
